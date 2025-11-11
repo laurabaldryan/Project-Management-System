@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Resource Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(to right, #83a4d4, #b6fbff);
+      min-height: 100vh;
+      padding-top: 40px;
+    }
+    .resource-card {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      padding: 20px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .resource-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+    .card-header {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      background: linear-gradient(to right, #00c6ff, #0072ff);
+      color: white;
+      border-radius: 15px 15px 0 0;
+      padding: 20px 0;
+    }
+    .btn-custom {
+      background: linear-gradient(to right, #ff9966, #ff5e62);
+      border: none;
+      color: white;
+    }
+    .btn-custom:hover {
+      background: linear-gradient(to right, #ff5e62, #ff9966);
+    }
+    .form-control {
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="mb-5">
+    <div class="card resource-card">
+      <div class="card-header">
+        All Resources
+      </div>
+      <div class="card-body">
+        <div class="row" id="resourcesList">
+          <!-- Resources will appear here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card resource-card">
+      <div class="card-header bg-success">
+        Add New Resource
+      </div>
+      <div class="card-body">
+        <form id="resourceForm" class="row g-3">
+          <div class="col-md-6">
+            <input type="number" id="projectId" class="form-control" placeholder="Project ID" required>
+          </div>
+          <div class="col-md-6">
+            <input type="text" id="resourceName" class="form-control" placeholder="Resource Name" required>
+          </div>
+          <div class="col-md-6">
+            <input type="text" id="type" class="form-control" placeholder="Type" required>
+          </div>
+          <div class="col-md-6">
+            <input type="number" step="0.01" id="unitCost" class="form-control" placeholder="Unit Cost">
+          </div>
+          <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-custom">Create Resource</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const apiBaseUrl = '/api/resources';
+
+  function fetchResources() {
+    fetch(apiBaseUrl)
+            .then(response => response.json())
+            .then(resources => {
+              const resourcesList = document.getElementById('resourcesList');
+              resourcesList.innerHTML = '';
+              resources.forEach(resource => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-4';
+                col.innerHTML = `
+                    <div class="card resource-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">${resource.name}</h5>
+                            <p>Type: ${resource.type}</p>
+                            <p>Quantity: ${resource.quantity || 'N/A'}</p>
+                            <p>Unit Cost: ${resource.unitCost ? resource.unitCost + '$' : 'N/A'}</p>
+                            <button onclick="deleteResource(${resource.resourceId})" class="btn btn-danger btn-sm">Delete</button>
+                        </div>
+                    </div>
+                `;
+                resourcesList.appendChild(col);
+              });
+            });
+  }
+
+  function deleteResource(resourceId) {
+    fetch(`${apiBaseUrl}/${resourceId}`, {
+      method: 'DELETE'
+    }).then(() => fetchResources());
+  }
+
+  document.getElementById('resourceForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const newResource = {
+      project: { projectId: document.getElementById('projectId').value },
+      name: document.getElementById('resourceName').value,
+      type: document.getElementById('type').value,
+      unitCost: document.getElementById('unitCost').value
+    };
+    fetch(apiBaseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newResource)
+    }).then(() => {
+      fetchResources();
+      this.reset();
+    });
+  });
+
+  fetchResources();
+</script>
+
+</body>
+</html>

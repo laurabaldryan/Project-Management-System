@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Time Logs</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(to right, #e0eafc, #cfdef3);
+      min-height: 100vh;
+      padding-top: 40px;
+    }
+    .log-card {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      padding: 20px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .log-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .card-header {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      color: white;
+      border-radius: 15px 15px 0 0;
+      padding: 20px 0;
+    }
+    .btn-custom {
+      background: linear-gradient(to right, #f093fb, #f5576c);
+      border: none;
+      color: white;
+    }
+    .btn-custom:hover {
+      background: linear-gradient(to right, #f5576c, #f093fb);
+    }
+    .form-control {
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="mb-5">
+    <div class="card log-card">
+      <div class="card-header">
+        Time Logs List
+      </div>
+      <div class="card-body">
+        <div class="row" id="timeLogsList">
+          <!-- TimeLogs cards will appear here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card log-card">
+      <div class="card-header bg-success">
+        Add New Time Log
+      </div>
+      <div class="card-body">
+        <form id="timeLogForm" class="row g-3">
+          <div class="col-md-6">
+            <input type="number" id="taskId" class="form-control" placeholder="Task ID" required>
+          </div>
+          <div class="col-md-6">
+            <input type="number" id="userId" class="form-control" placeholder="User ID" required>
+          </div>
+          <div class="col-md-6">
+            <input type="date" id="logDate" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <input type="number" step="0.01" id="hoursLogged" class="form-control" placeholder="Hours Logged" required>
+          </div>
+          <div class="col-12">
+            <input type="text" id="description" class="form-control" placeholder="Description">
+          </div>
+          <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-custom">Create Time Log</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const apiBaseUrl = '/api/timelogs';
+
+  function fetchTimeLogs() {
+    fetch(apiBaseUrl)
+            .then(response => response.json())
+            .then(logs => {
+              const timeLogsList = document.getElementById('timeLogsList');
+              timeLogsList.innerHTML = '';
+              logs.forEach(log => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-4';
+                col.innerHTML = `
+                    <div class="card log-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Task ID: ${log.task.taskId}</h5>
+                            <p class="card-text">User ID: ${log.user.userId}</p>
+                            <p>Log Date: ${log.logDate || 'N/A'}</p>
+                            <p>Hours: ${log.hoursLogged}</p>
+                            <p>${log.description || ''}</p>
+                            <button onclick="deleteTimeLog(${log.logId})" class="btn btn-danger btn-sm">Delete</button>
+                        </div>
+                    </div>
+                `;
+                timeLogsList.appendChild(col);
+              });
+            });
+  }
+
+  function deleteTimeLog(logId) {
+    fetch(`${apiBaseUrl}/${logId}`, {
+      method: 'DELETE'
+    }).then(() => fetchTimeLogs());
+  }
+
+  document.getElementById('timeLogForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const newLog = {
+      task: { taskId: document.getElementById('taskId').value },
+      user: { userId: document.getElementById('userId').value },
+      logDate: document.getElementById('logDate').value,
+      hoursLogged: document.getElementById('hoursLogged').value,
+      description: document.getElementById('description').value
+    };
+    fetch(apiBaseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newLog)
+    }).then(() => {
+      fetchTimeLogs();
+      this.reset();
+    });
+  });
+
+  fetchTimeLogs();
+</script>
+
+</body>
+</html>

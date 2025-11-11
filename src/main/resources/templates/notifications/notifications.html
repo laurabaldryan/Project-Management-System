@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Notifications Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(to right, #ffecd2, #fcb69f);
+      min-height: 100vh;
+      padding-top: 40px;
+      color: #333;
+    }
+    .card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      transition: all 0.3s ease;
+    }
+    .card:hover {
+      transform: scale(1.02);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+    }
+    .card-header {
+      background: linear-gradient(to right, #ff7e5f, #feb47b);
+      color: white;
+      font-weight: bold;
+      text-align: center;
+      border-radius: 20px 20px 0 0;
+      padding: 15px;
+      font-size: 24px;
+    }
+    .btn-custom {
+      background: linear-gradient(to right, #00c6ff, #0072ff);
+      border: none;
+      color: white;
+      font-weight: bold;
+    }
+    .btn-custom:hover {
+      background: linear-gradient(to right, #0072ff, #00c6ff);
+    }
+    .form-control {
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="mb-5">
+    <div class="card">
+      <div class="card-header">
+        Notifications List
+      </div>
+      <div class="card-body">
+        <div class="row" id="notificationsList">
+          <!-- Notifications will be listed here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header bg-info">
+        Create New Notification
+      </div>
+      <div class="card-body">
+        <form id="notificationForm" class="row g-3">
+          <div class="col-md-8">
+            <input type="text" id="message" class="form-control" placeholder="Notification Message" required>
+          </div>
+          <div class="col-md-4">
+            <input type="text" id="type" class="form-control" placeholder="Type (info, alert, etc.)">
+          </div>
+          <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-custom">Send Notification</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const apiBaseUrl = '/api/notifications';
+
+  function fetchNotifications() {
+    fetch(apiBaseUrl)
+            .then(response => response.json())
+            .then(notifications => {
+              const list = document.getElementById('notificationsList');
+              list.innerHTML = '';
+              notifications.forEach(notification => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-4';
+                col.innerHTML = `
+                    <div class="card h-100 text-center p-3">
+                        <h5 class="card-title mt-2">${notification.type || 'Info'}</h5>
+                        <p class="card-text">${notification.message}</p>
+                        <p class="card-text"><small>Created: ${notification.createdAt ? notification.createdAt.substring(0, 10) : 'Unknown'}</small></p>
+                        <button onclick="deleteNotification(${notification.notificationId})" class="btn btn-danger btn-sm mt-2">Delete</button>
+                    </div>
+                `;
+                list.appendChild(col);
+              });
+            });
+  }
+
+  function deleteNotification(id) {
+    fetch(`${apiBaseUrl}/${id}`, {
+      method: 'DELETE'
+    }).then(() => fetchNotifications());
+  }
+
+  document.getElementById('notificationForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const newNotification = {
+      message: document.getElementById('message').value,
+      type: document.getElementById('type').value || "info",
+      user: { userId: 1 } // 🔥 Temporary: Assume user ID 1 until you fetch users dynamically
+    };
+    fetch(apiBaseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newNotification)
+    }).then(() => {
+      fetchNotifications();
+      this.reset();
+    });
+  });
+
+  fetchNotifications();
+</script>
+
+</body>
+</html>

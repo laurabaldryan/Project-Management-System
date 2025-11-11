@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Users</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(to right, #e0eafc, #cfdef3);
+      min-height: 100vh;
+      padding-top: 40px;
+    }
+    .user-card {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+      padding: 20px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .user-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+    }
+    .card-header {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+      background: linear-gradient(to right, #4facfe, #00f2fe);
+      color: white;
+      border-radius: 15px 15px 0 0;
+      padding: 20px 0;
+    }
+    .btn-custom {
+      background: linear-gradient(to right, #43e97b, #38f9d7);
+      border: none;
+      color: white;
+    }
+    .btn-custom:hover {
+      background: linear-gradient(to right, #38f9d7, #43e97b);
+    }
+    .form-control {
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="mb-5">
+    <div class="card user-card">
+      <div class="card-header">
+        Users List
+      </div>
+      <div class="card-body">
+        <div class="row" id="usersList">
+          <!-- User cards will be inserted here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card user-card">
+      <div class="card-header bg-success">
+        Add New User
+      </div>
+      <div class="card-body">
+        <form id="userForm" class="row g-3">
+          <div class="col-md-6">
+            <input type="text" id="firstName" class="form-control" placeholder="First Name" required>
+          </div>
+          <div class="col-md-6">
+            <input type="text" id="lastName" class="form-control" placeholder="Last Name" required>
+          </div>
+          <div class="col-md-6">
+            <input type="email" id="email" class="form-control" placeholder="Email" required>
+          </div>
+          <div class="col-md-6">
+            <input type="password" id="password" class="form-control" placeholder="Password" required>
+          </div>
+          <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-custom">Create User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const apiBaseUrl = '/api/users';
+
+  function fetchUsers() {
+    fetch(apiBaseUrl)
+            .then(response => response.json())
+            .then(users => {
+              const usersList = document.getElementById('usersList');
+              usersList.innerHTML = '';
+              users.forEach(user => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-4';
+                col.innerHTML = `
+                    <div class="card user-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">${user.firstName} ${user.lastName}</h5>
+                            <p class="card-text">${user.email}</p>
+                            <p class="text-muted">${user.role || 'No Role'}</p>
+                            <button onclick="deleteUser(${user.userId})" class="btn btn-danger btn-sm">Delete</button>
+                        </div>
+                    </div>
+                `;
+                usersList.appendChild(col);
+              });
+            });
+  }
+
+  function deleteUser(userId) {
+    fetch(`${apiBaseUrl}/${userId}`, {
+      method: 'DELETE'
+    }).then(() => fetchUsers());
+  }
+
+  document.getElementById('userForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const newUser = {
+      firstName: document.getElementById('firstName').value,
+      lastName: document.getElementById('lastName').value,
+      email: document.getElementById('email').value,
+      password: document.getElementById('password').value
+    };
+    fetch(apiBaseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newUser)
+    }).then(() => {
+      fetchUsers();
+      this.reset();
+    });
+  });
+
+  fetchUsers();
+</script>
+
+</body>
+</html>

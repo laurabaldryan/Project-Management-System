@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Documents Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(to right, #c9d6ff, #e2e2e2);
+      min-height: 100vh;
+      padding-top: 40px;
+      color: #333;
+    }
+    .card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      transition: 0.3s;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+    }
+    .card-header {
+      background: linear-gradient(to right, #7f7fd5, #86a8e7, #91eae4);
+      color: white;
+      font-weight: bold;
+      text-align: center;
+      font-size: 24px;
+      border-radius: 20px 20px 0 0;
+      padding: 15px;
+    }
+    .btn-custom {
+      background: linear-gradient(to right, #11998e, #38ef7d);
+      border: none;
+      color: white;
+      font-weight: bold;
+    }
+    .btn-custom:hover {
+      background: linear-gradient(to right, #38ef7d, #11998e);
+    }
+    .form-control {
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="mb-5">
+    <div class="card">
+      <div class="card-header">
+        Documents List
+      </div>
+      <div class="card-body">
+        <div class="row" id="documentsList">
+          <!-- Documents will be dynamically listed here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-header">
+        Upload New Document
+      </div>
+      <div class="card-body">
+        <form id="documentForm" class="row g-3">
+          <div class="col-md-6">
+            <input type="text" id="fileName" class="form-control" placeholder="File Name" required>
+          </div>
+          <div class="col-md-6">
+            <input type="text" id="fileType" class="form-control" placeholder="File Type (e.g. pdf, docx)">
+          </div>
+          <div class="col-12">
+            <input type="number" id="fileSize" class="form-control" placeholder="File Size (in KB)">
+          </div>
+          <div class="col-12">
+            <textarea id="description" class="form-control" placeholder="Description (optional)"></textarea>
+          </div>
+          <div class="col-12">
+            <input type="text" id="filePath" class="form-control" placeholder="File Path (optional)">
+          </div>
+          <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-custom">Upload Document</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const apiBaseUrl = '/api/documents';
+
+  function fetchDocuments() {
+    fetch(apiBaseUrl)
+            .then(response => response.json())
+            .then(documents => {
+              const list = document.getElementById('documentsList');
+              list.innerHTML = '';
+              documents.forEach(doc => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 mb-4';
+                col.innerHTML = `
+                    <div class="card h-100 text-center p-3">
+                        <h5 class="card-title">${doc.fileName}</h5>
+                        <p class="card-text">${doc.description || 'No description'}</p>
+                        <p><small>Type: ${doc.fileType || 'N/A'}</small></p>
+                        <p><small>Size: ${doc.fileSize || 'N/A'} KB</small></p>
+                        <button onclick="deleteDocument(${doc.documentId})" class="btn btn-danger btn-sm">Delete</button>
+                    </div>
+                `;
+                list.appendChild(col);
+              });
+            });
+  }
+
+  function deleteDocument(id) {
+    fetch(`${apiBaseUrl}/${id}`, {
+      method: 'DELETE'
+    }).then(() => fetchDocuments());
+  }
+
+  document.getElementById('documentForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const newDocument = {
+      fileName: document.getElementById('fileName').value,
+      fileType: document.getElementById('fileType').value,
+      fileSize: document.getElementById('fileSize').value,
+      description: document.getElementById('description').value,
+      filePath: document.getElementById('filePath').value
+    };
+    fetch(apiBaseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newDocument)
+    }).then(() => {
+      fetchDocuments();
+      this.reset();
+    });
+  });
+
+  fetchDocuments();
+</script>
+
+</body>
+</html>
